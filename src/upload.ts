@@ -27,15 +27,6 @@ export async function upload(filePath: string, alias?: string): Promise<void> {
     body: formData,
   });
 
-  if (res.status === 429) {
-    const body = (await res.json()) as { error: string; tier: string; upgrade_url?: string };
-    console.error(`Upload blocked: ${body.error}`);
-    if (body.tier === "free") {
-      console.error("Upgrade to Pro at https://plop.so/account");
-    }
-    process.exit(1);
-  }
-
   if (!res.ok) {
     try {
       const body = (await res.json()) as { error: string };
@@ -46,17 +37,13 @@ export async function upload(filePath: string, alias?: string): Promise<void> {
     process.exit(1);
   }
 
-  const data = (await res.json()) as {
-    url: string;
-    alias_url?: string;
-    replaced_plop_id?: string;
-  };
+  const data = (await res.json()) as { url: string; alias_url?: string; version: number };
 
   console.log(data.url);
   if (data.alias_url) {
     console.log(data.alias_url);
   }
-  if (data.replaced_plop_id) {
-    console.error(`Replaced plop: ${data.replaced_plop_id}`);
+  if (data.version > 1) {
+    console.error(`Updated to version ${data.version}`);
   }
 }

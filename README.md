@@ -15,6 +15,14 @@ plop upload index.html ccar.se/games
 # https://ccar.se/games
 ```
 
+Update either one by uploading to its URL again. The URL stays the same:
+
+```
+plop upload index.html https://plop.so/a8xk2m9f0p
+```
+
+Every version is kept. Add `@1`, `@2` and so on to a URL to get that version.
+
 ## Install
 
 ```
@@ -25,12 +33,12 @@ brew install begin-software/tap/plop
 
 ```
 plop login                        # authenticate via browser
-plop upload <file> [alias]        # upload a file, optionally map to a path
-plop delete <id>                  # delete a plop
+plop upload <file> [alias]        # upload a file, or update the plop at that alias
+plop delete <id>                  # delete a plop and all its versions
 plop claim <username>             # claim username.plop.so
-plop domains list                 # list your domains
-plop domains add <hostname>       # add a custom domain ($5/mo)
-plop domains remove <hostname>    # remove a custom domain
+plop domains list                 # list your domains and any DNS they need
+plop domains add <hostname>       # add a custom domain ($5/month), or recheck one
+plop domains remove <hostname>    # remove a custom domain and end its subscription
 ```
 
 ## Built for agents
