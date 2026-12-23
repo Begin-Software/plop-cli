@@ -3,13 +3,14 @@ name: Release
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
 
 permissions:
   contents: write
 
 jobs:
   build-cli:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +28,35 @@ jobs:
           bun build ./src/index.ts --compile --target=bun-linux-x64 --outfile dist/plop-linux-x64
           bun build ./src/index.ts --compile --target=bun-linux-arm64 --outfile dist/plop-linux-arm64
           bun build ./src/index.ts --compile --target=bun-windows-x64 --outfile dist/plop-windows-x64.exe
+
+      # rcodesign does the job of Apple's codesign and notarytool, which only run on a Mac.
+      - name: Sign and notarize Mac binaries
+        env:
+          TOOL_URL: https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz
+          TOOL_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+          CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          T="$RUNNER_TEMP"
+          curl -fsSL "$TOOL_URL" -o "$T/rcodesign.tar.gz"
+          echo "$TOOL_SHA256  $T/rcodesign.tar.gz" | sha256sum --check
+          tar xzf "$T/rcodesign.tar.gz" --strip-components=1 -C "$T"
+
+          base64 -d <<< "$CERT_P12" > "$T/cert.p12"
+          printf %s "$CERT_PASSWORD" > "$T/cert-password"
+          echo "$API_KEY" > "$T/api-key.p8"
+          "$T/rcodesign" encode-app-store-connect-api-key -o "$T/api-key.json" "$API_ISSUER_ID" "$API_KEY_ID" "$T/api-key.p8"
+
+          for binary in dist/plop-darwin-*; do
+            "$T/rcodesign" sign --for-notarization \
+              --p12-file "$T/cert.p12" --p12-password-file "$T/cert-password" \
+              --binary-identifier so.plop.cli --entitlements-xml-file entitlements.plist "$binary"
+          done
+          zip -j "$T/mac.zip" dist/plop-darwin-*
+          "$T/rcodesign" notary-submit --api-key-file "$T/api-key.json" --wait "$T/mac.zip"
 
       - name: Create release
         env:
