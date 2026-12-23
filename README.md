@@ -42,6 +42,8 @@ plop domains default <hostname>   # use this domain in the links of new plops
 plop domains remove <hostname>    # remove a custom domain and end its subscription
 ```
 
+Claim a username before your first upload. It has to be 3 to 30 characters, and you can't change it later. Custom domains are in private beta.
+
 ## Built for agents
 
 plop is designed to be called by AI coding agents. Upload build artifacts, screenshots, reports — anything your agent needs to share.
@@ -49,7 +51,9 @@ plop is designed to be called by AI coding agents. Upload build artifacts, scree
 ```python
 import subprocess
 result = subprocess.run(["plop", "upload", "report.html", "ccar.se/report"], capture_output=True, text=True)
-print(result.stdout)  # https://ccar.se/report
+print(result.stdout)
+# https://you.plop.so/a8xk2m9f0p
+# https://ccar.se/report
 ```
 
 ## Requirements
