@@ -4,21 +4,21 @@ Put a file on the web.
 
 ```
 plop upload index.html
-# https://plop.so/a8xk2m9f0p
+# https://you.plop.so/a8xk2m9f0p
 ```
 
 Give it a name:
 
 ```
 plop upload index.html ccar.se/games
-# https://plop.so/a8xk2m9f0p
+# https://you.plop.so/a8xk2m9f0p
 # https://ccar.se/games
 ```
 
 Update either one by uploading to its URL again. The URL stays the same:
 
 ```
-plop upload index.html https://plop.so/a8xk2m9f0p
+plop upload index.html https://you.plop.so/a8xk2m9f0p
 ```
 
 Every version is kept. Add `@1`, `@2` and so on to a URL to get that version.
