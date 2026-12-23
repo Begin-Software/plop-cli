@@ -14,20 +14,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+      - name: Test
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test
 
-      - name: Install
-        run: bun install
-
+      # zig links for the other systems, so one Linux machine can build them all.
       - name: Build all targets
         run: |
-          bun build ./src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/plop-darwin-arm64
-          bun build ./src/index.ts --compile --target=bun-darwin-x64 --outfile dist/plop-darwin-x64
-          bun build ./src/index.ts --compile --target=bun-linux-x64 --outfile dist/plop-linux-x64
-          bun build ./src/index.ts --compile --target=bun-linux-arm64 --outfile dist/plop-linux-arm64
-          bun build ./src/index.ts --compile --target=bun-windows-x64 --outfile dist/plop-windows-x64.exe
+          python3 -m venv "$RUNNER_TEMP/zig"
+          . "$RUNNER_TEMP/zig/bin/activate"
+          pip install cargo-zigbuild==0.25.1 ziglang==0.17.1
+          mkdir dist
+          build() {
+            rustup target add "$1"
+            cargo zigbuild --release --locked --target "$1"
+            cp "target/$1/release/$2" "dist/$3"
+          }
+          build aarch64-apple-darwin plop plop-darwin-arm64
+          build x86_64-apple-darwin plop plop-darwin-x64
+          build x86_64-unknown-linux-musl plop plop-linux-x64
+          build aarch64-unknown-linux-musl plop plop-linux-arm64
+          build x86_64-pc-windows-gnu plop.exe plop-windows-x64.exe
 
       # rcodesign does the job of Apple's codesign and notarytool, which only run on a Mac.
       - name: Sign and notarize Mac binaries
@@ -53,7 +61,7 @@ jobs:
           for binary in dist/plop-darwin-*; do
             "$T/rcodesign" sign --for-notarization \
               --p12-file "$T/cert.p12" --p12-password-file "$T/cert-password" \
-              --binary-identifier so.plop.cli --entitlements-xml-file entitlements.plist "$binary"
+              --binary-identifier so.plop.cli "$binary"
           done
           zip -j "$T/mac.zip" dist/plop-darwin-*
           "$T/rcodesign" notary-submit --api-key-file "$T/api-key.json" --wait "$T/mac.zip"

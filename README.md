@@ -54,4 +54,4 @@ print(result.stdout)  # https://ccar.se/report
 
 ## Requirements
 
-[Bun](https://bun.sh) runtime (for development). Published releases are self-contained binaries.
+`curl`, which macOS and Windows 10 or later already have. To build from source, install [Rust](https://rustup.rs) and run `cargo build --release`. There are no other dependencies.
