@@ -42,7 +42,7 @@ plop domains default <hostname>   # use this domain in the links of new plops
 plop domains remove <hostname>    # remove a custom domain and end its subscription
 ```
 
-Claim a username before your first upload. It has to be 3 to 30 characters, and you can't change it later. Custom domains are in private beta.
+Claim a username before your first upload. It has to be 3 to 30 characters, and you can't change it later.
 
 ## Built for agents
 
