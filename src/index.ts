@@ -4,7 +4,7 @@ import { login } from "./auth";
 import { upload } from "./upload";
 import { del } from "./delete";
 import { claim } from "./claim";
-import { addDomain, removeDomain, listDomains } from "./domains";
+import { addDomain, removeDomain, setDefaultDomain, listDomains } from "./domains";
 
 const [cmd, ...args] = process.argv.slice(2);
 
@@ -42,10 +42,12 @@ switch (cmd) {
       await addDomain(args[1]);
     } else if (args[0] === "remove" && args[1]) {
       await removeDomain(args[1]);
+    } else if (args[0] === "default" && args[1]) {
+      await setDefaultDomain(args[1]);
     } else if (!args[0] || args[0] === "list") {
       await listDomains();
     } else {
-      console.error("Usage: plop domains [list|add <hostname>|remove <hostname>]");
+      console.error("Usage: plop domains [list|add <hostname>|default <hostname>|remove <hostname>]");
       process.exit(1);
     }
     break;

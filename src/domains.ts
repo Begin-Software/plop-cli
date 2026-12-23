@@ -101,6 +101,32 @@ export async function removeDomain(hostname: string): Promise<void> {
   console.log(data.message);
 }
 
+export async function setDefaultDomain(hostname: string): Promise<void> {
+  const token = requireToken();
+
+  const res = await fetch(`${API_URL}/api/domains/default`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ hostname }),
+  });
+
+  if (!res.ok) {
+    try {
+      const body = (await res.json()) as { error: string };
+      console.error(body.error);
+    } catch {
+      console.error(`Set default domain failed (${res.status})`);
+    }
+    process.exit(1);
+  }
+
+  const { defaultHostname } = (await res.json()) as { defaultHostname: string };
+  console.log(`New plops will use https://${defaultHostname}`);
+}
+
 export async function listDomains(): Promise<void> {
   const token = requireToken();
 
@@ -120,12 +146,16 @@ export async function listDomains(): Promise<void> {
   }
 
   const data = (await res.json()) as {
+    defaultHostname: string | null;
     subdomain: { name: string; url: string } | null;
     customDomains: Domain[];
   };
 
+  const mark = (url: string) =>
+    url === `https://${data.defaultHostname}` ? " (default for new plops)" : "";
+
   if (data.subdomain) {
-    console.log(`Subdomain: ${data.subdomain.url}`);
+    console.log(`Subdomain: ${data.subdomain.url}${mark(data.subdomain.url)}`);
   } else {
     console.log("Subdomain: (none — run plop claim <username>)");
   }
@@ -133,7 +163,7 @@ export async function listDomains(): Promise<void> {
   if (data.customDomains.length > 0) {
     console.log(`\nCustom domains:`);
     for (const d of data.customDomains) {
-      console.log(`  ${d.hostname} [${d.status}]`);
+      console.log(`  ${d.hostname} [${d.status}]${mark(`https://${d.hostname}`)}`);
       printSetup(d);
     }
   } else {
