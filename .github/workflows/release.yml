@@ -3,13 +3,14 @@ name: Release
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
 
 permissions:
   contents: write
 
 jobs:
   build-cli:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
