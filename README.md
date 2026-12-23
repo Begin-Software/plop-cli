@@ -38,6 +38,7 @@ plop delete <id>                  # delete a plop and all its versions
 plop claim <username>             # claim username.plop.so
 plop domains list                 # list your domains and any DNS they need
 plop domains add <hostname>       # add a custom domain ($5/month), or recheck one
+plop domains default <hostname>   # use this domain in the links of new plops
 plop domains remove <hostname>    # remove a custom domain and end its subscription
 ```
 
