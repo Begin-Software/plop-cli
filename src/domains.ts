@@ -18,6 +18,25 @@ function openUrl(url: string): void {
   Bun.spawn(cmd);
 }
 
+interface Domain {
+  hostname: string;
+  status: string;
+  record: { type: string; name: string; value: string };
+  errors: string[];
+}
+
+function printSetup(domain: Domain): void {
+  if (domain.status === "pending") {
+    const { type, name, value } = domain.record;
+    console.log(`  Add this DNS record. On Cloudflare, set it to DNS only.`);
+    console.log(`    ${type}  ${name}  ${value}`);
+  }
+  if (domain.status === "inactive") {
+    console.log(`  Not set up. Run: plop domains add ${domain.hostname}`);
+  }
+  for (const error of domain.errors) console.log(`  ${error}`);
+}
+
 export async function addDomain(hostname: string): Promise<void> {
   const token = requireToken();
 
@@ -40,34 +59,19 @@ export async function addDomain(hostname: string): Promise<void> {
     process.exit(1);
   }
 
-  const data = (await res.json()) as { checkout_url: string };
-
-  console.log(`Custom domains are $5/mo each.`);
-  console.log(`\nComplete payment to activate ${hostname}:`);
-  console.log(`  ${data.checkout_url}`);
-  console.log(`\nOpening browser...`);
-  openUrl(data.checkout_url);
-  console.log(`\nAfter payment, the domain will be registered automatically.`);
-  console.log(`\nDNS setup required:`);
-
-  const parts = hostname.split(".");
-  const isApex = parts.length <= 2;
-
-  if (isApex) {
-    console.log(`  ${hostname} is an apex domain. Setup requires verification records`);
-    console.log(`  before adding A records for traffic.`);
-    console.log(`\n  Visit https://plop.so/account for guided setup with the exact`);
-    console.log(`  DNS records needed (TXT for verification, CNAME for SSL, then A records).`);
-  } else {
-    console.log(`  Add a CNAME record at your DNS provider:`);
-    console.log(`    Type:   CNAME`);
-    console.log(`    Name:   ${parts[0]}`);
-    console.log(`    Target: plop.so`);
+  const domain = (await res.json()) as Domain | { checkout_url: string };
+  if ("checkout_url" in domain) {
+    console.log(`Custom domains are $5/month each. Pay here to add ${hostname}:`);
+    console.log(`  ${domain.checkout_url}`);
+    console.log(`\nThen run plop domains to see the DNS record it needs.`);
+    openUrl(domain.checkout_url);
+    return;
   }
-
-  console.log(`\nGuide the user through adding this DNS record at their DNS provider's settings.`);
-  console.log(`The domain will not work until DNS is configured and propagated.`);
-  console.log(`\nCheck configuration status at: https://plop.so/account`);
+  console.log(`${domain.hostname} [${domain.status}]`);
+  printSetup(domain);
+  if (domain.status !== "active") {
+    console.log(`\nIt goes live by itself once the record is visible. Check with: plop domains`);
+  }
 }
 
 export async function removeDomain(hostname: string): Promise<void> {
@@ -92,12 +96,7 @@ export async function removeDomain(hostname: string): Promise<void> {
     process.exit(1);
   }
 
-  const data = (await res.json()) as {
-    hostname: string;
-    status: string;
-    activeUntil: number | null;
-    message: string;
-  };
+  const data = (await res.json()) as { message: string };
 
   console.log(data.message);
 }
@@ -122,12 +121,7 @@ export async function listDomains(): Promise<void> {
 
   const data = (await res.json()) as {
     subdomain: { name: string; url: string } | null;
-    customDomains: {
-      hostname: string;
-      status: string;
-      subscriptionStatus: string | null;
-      currentPeriodEnd: number | null;
-    }[];
+    customDomains: Domain[];
   };
 
   if (data.subdomain) {
@@ -139,8 +133,8 @@ export async function listDomains(): Promise<void> {
   if (data.customDomains.length > 0) {
     console.log(`\nCustom domains:`);
     for (const d of data.customDomains) {
-      const status = d.subscriptionStatus || d.status;
-      console.log(`  ${d.hostname} [${status}]`);
+      console.log(`  ${d.hostname} [${d.status}]`);
+      printSetup(d);
     }
   } else {
     console.log("\nCustom domains: (none)");
