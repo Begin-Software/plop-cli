@@ -10,6 +10,10 @@ use std::{env, thread};
 
 const API: &str = "https://plop.so";
 const USAGE: &str = "Usage: plop <login|upload|delete|claim|domains|version>";
+const UPLOAD_USAGE: &str = "Usage: plop upload <file> [alias] --supporting=<true|false>
+
+Use true if the file is only there for another one, like a font or image a page loads, or the data
+behind a report. Use false if people will open it themselves.";
 
 /// What to print: Ok goes to stdout, and Err goes to stderr with exit code 1.
 type Output = Result<String, String>;
@@ -23,8 +27,15 @@ fn main() -> ExitCode {
 
     let output = match args[..] {
         ["login", ..] => login(),
-        ["upload", file, ref rest @ ..] => upload(file, rest.first().copied()),
-        ["upload"] => Err("Usage: plop upload <file> [alias]".into()),
+        ["upload", ref rest @ ..] => {
+            let (flags, rest): (Vec<&str>, Vec<&str>) =
+                rest.iter().partition(|arg| arg.starts_with("--supporting"));
+            match (&flags[..], &rest[..]) {
+                (["--supporting=true"], [file, rest @ ..]) => upload(file, rest.first(), true),
+                (["--supporting=false"], [file, rest @ ..]) => upload(file, rest.first(), false),
+                _ => Err(UPLOAD_USAGE.into()),
+            }
+        }
         ["delete", id, ..] => delete(id),
         ["delete"] => Err("Usage: plop delete <id|id.ext>".into()),
         ["claim", username, ..] => claim(username),
@@ -59,13 +70,16 @@ fn say(text: &str) {
 
 // Commands
 
-fn upload(file: &str, alias: Option<&str>) -> Output {
+fn upload(file: &str, alias: Option<&&str>, supporting: bool) -> Output {
     let token = saved_token()?;
     if !Path::new(file).metadata().is_ok_and(|m| !m.is_dir()) {
         return Err(format!("File not found: {file}"));
     }
     // The inner quotes let the path hold characters that mean something to curl.
-    let mut options = vec![("form", format!("file=@{}", quote(file)))];
+    let mut options = vec![
+        ("form", format!("file=@{}", quote(file))),
+        ("form-string", format!("supporting={supporting}")),
+    ];
     if let Some(alias) = alias {
         options.push(("form-string", format!("alias={alias}")));
     }

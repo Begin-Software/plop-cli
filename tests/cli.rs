@@ -82,7 +82,7 @@ fn uploads_to_an_alias_and_keeps_the_token_out_of_the_arguments() {
     let name = r#"a "b";type=x.html"#;
     fs::write(sandbox.0.join(name), "hi").unwrap();
 
-    let run = sandbox.run(&["upload", name, "/walk"]);
+    let run = sandbox.run(&["upload", name, "/walk", "--supporting=false"]);
     assert_eq!(run.stdout, "https://a.plop.so/x\nhttps://a.plop.so/walk\n");
     assert_eq!(
         (run.code, run.stderr.as_str()),
@@ -91,6 +91,7 @@ fn uploads_to_an_alias_and_keeps_the_token_out_of_the_arguments() {
     let sent = sandbox.read("sent1");
     assert!(sent.contains("url = \"https://plop.so/upload\"\nrequest = POST\n"));
     assert!(sent.contains("header = \"Authorization: Bearer s3cret\"\n"));
+    assert!(sent.contains("form-string = \"supporting=false\"\n"));
     assert!(sent.contains("form-string = \"alias=/walk\"\n"));
     assert!(!sandbox.read("args").contains("s3cret"));
 }
@@ -99,15 +100,26 @@ fn uploads_to_an_alias_and_keeps_the_token_out_of_the_arguments() {
 fn sends_nothing_without_a_file_or_a_login() {
     let sandbox = Sandbox::signed_in("nothing", &[]);
     for args in [
-        ["upload", "missing.html"],
-        ["upload", "bin"],
-        ["upload", ""],
+        ["upload", "missing.html", "--supporting=true"],
+        ["upload", "bin", "--supporting=true"],
+        ["upload", "", "--supporting=true"],
     ] {
         let run = sandbox.run(&args);
         assert_eq!(
             (run.code, run.stderr),
             (1, format!("File not found: {}\n", args[1]))
         );
+    }
+    fs::write(sandbox.0.join("a.woff2"), "font").unwrap();
+    for args in [
+        &["upload", "a.woff2"][..],
+        &["upload", "a.woff2", "--supporting"],
+        &["upload", "a.woff2", "--supporting", "true"],
+        &["upload", "--supporting=true"],
+    ] {
+        let run = sandbox.run(args);
+        assert_eq!(run.code, 1);
+        assert!(run.stderr.contains("[alias] --supporting=<true|false>"));
     }
     for config in [r#"{"access_token": "s3cret", "expires_at": 1}"#, "not json"] {
         sandbox.save_login(config);
